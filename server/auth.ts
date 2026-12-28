@@ -11,14 +11,19 @@ export type PasswordSetup =
   | { kind: "disabled" };
 
 /**
- * STAFF_PASSWORD is the shared shop password. Without it, preview/local builds
- * accept the demo password, while production refuses all sign-ins.
+ * STAFF_PASSWORD is the shared shop password. Without it, only a deployment
+ * that runs on sample data (no Cal.com config, not production) accepts the
+ * demo password; anything that could reach real bookings refuses sign-ins.
  */
 export function passwordSetup(env: Env): PasswordSetup {
   const password = env.STAFF_PASSWORD?.trim();
   if (password) return { kind: "configured", password };
-  if (isProductionDeployment(env)) return { kind: "disabled" };
+  if (isProductionDeployment(env) || hasCalConfig(env)) return { kind: "disabled" };
   return { kind: "demo", password: DEMO_PASSWORD };
+}
+
+function hasCalConfig(env: Env): boolean {
+  return Boolean(env.CAL_BARBERS?.trim() || env.CAL_API_KEY?.trim());
 }
 
 function sessionKey(env: Env, password: string): Buffer {

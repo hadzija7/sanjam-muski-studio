@@ -61,6 +61,14 @@ describe("staff API auth", () => {
     expect(prod.status).toBe(503);
   });
 
+  it("never offers the demo password when Cal.com is configured", async () => {
+    for (const env of [{ CAL_API_KEY: "cal_live_x" }, { CAL_BARBERS: '[{"name":"Sanja"}]' }]) {
+      const { call } = setup(env);
+      expect((await call("GET", "session")).body).toEqual({ authenticated: false, loginDisabled: true });
+      expect((await call("POST", "login", { password: "demo" })).status).toBe(503);
+    }
+  });
+
   it("expires and invalidates session tokens", () => {
     const env = { STAFF_PASSWORD: "makaze" };
     const token = createSessionToken(env, "makaze", NOW);
