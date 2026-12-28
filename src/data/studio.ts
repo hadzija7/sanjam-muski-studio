@@ -47,13 +47,6 @@ export const STUDIO = {
   rating: "5,0",
   ratingEn: "5.0",
   reviewCount: 174,
-  /**
-   * Set VITE_CAL_USERNAME (e.g. "sanjammuskistudio") in Vercel env vars to
-   * switch the booking panel directly to live Cal.com (free forever for
-   * individuals — unlimited bookings, Google Calendar sync & instant email
-   * confirmations). When unset, the built-in interactive scheduler runs.
-   */
-  calUsername: (import.meta.env?.VITE_CAL_USERNAME as string | undefined)?.trim() || "",
   hours: [
     { daySr: "Ponedeljak – Petak", dayEn: "Monday – Friday", time: "09:00 – 19:00" },
     { daySr: "Subota", dayEn: "Saturday", time: "09:00 – 14:00" },

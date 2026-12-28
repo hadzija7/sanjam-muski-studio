@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Calendar, Check, Clock, Download, ExternalLink, MessageCircle, Phone } from "lucide-react";
+import { ArrowRight, Check, Clock, Download, MessageCircle, Phone, UserRound } from "lucide-react";
+import { PUBLIC_BARBERS } from "../data/barbers";
 import { SERVICES, STUDIO, type Locale, type ServiceItem } from "../data/studio";
+import { ANY_BARBER, AnyBarberScheduler, BarberPicker, CalEmbedPanel } from "./CalBooking";
 
 interface BookingRecord {
   id: string;
@@ -134,6 +136,8 @@ export function BookingSection({
   const [bookings, setBookings] = useState<BookingRecord[]>(() => loadBookings());
   const [confirmed, setConfirmed] = useState<BookingRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const hasBarberChoice = PUBLIC_BARBERS.length > 1;
+  const [barberId, setBarberId] = useState<string>(() => (hasBarberChoice ? "" : (PUBLIC_BARBERS[0]?.id ?? "")));
 
   const selectedService =
     SERVICES.find((s) => s.id === selectedServiceId) ?? SERVICES[0];
@@ -198,13 +202,10 @@ export function BookingSection({
     setNote("");
   };
 
-  const hasCal = Boolean(STUDIO.calUsername);
-  const calEmbedUrl = hasCal
-    ? `https://cal.com/${STUDIO.calUsername}/${selectedService.calSlug}?embed=true&theme=dark`
-    : "";
-  const calDirectUrl = hasCal
-    ? `https://cal.com/${STUDIO.calUsername}/${selectedService.calSlug}`
-    : "";
+  const hasCal = PUBLIC_BARBERS.length > 0;
+  const selectedBarber = PUBLIC_BARBERS.find((b) => b.id === barberId);
+  const step = (n: number, sr: string, en: string) =>
+    `${String(n + (hasBarberChoice ? 1 : 0)).padStart(2, "0")} · ${locale === "sr" ? sr : en}`;
 
   const whatsappText = confirmed
     ? encodeURIComponent(
@@ -231,10 +232,24 @@ export function BookingSection({
           </div>
           <p className="max-w-md text-[15px] leading-relaxed text-[#B7BDC8]">
             {locale === "sr"
-              ? "Izaberite uslugu, dan i slobodan termin. Bez čekanja u salonu — potvrdu možete sačuvati u kalendar ili poslati direktno na WhatsApp."
-              : "Choose your service, day, and open time slot. Zero waiting at the studio — add it straight to your calendar or confirm via WhatsApp."}
+              ? hasBarberChoice
+                ? "Izaberite frizera, uslugu i slobodan termin. Ako vam je svejedno, izaberite „Bilo koji slobodan” i dodelićemo vam frizera koji je slobodan u to vreme."
+                : "Izaberite uslugu, dan i slobodan termin. Bez čekanja u salonu — potvrdu možete sačuvati u kalendar ili poslati direktno na WhatsApp."
+              : hasBarberChoice
+                ? "Choose your barber, service and an open time. No preference? Pick “Any available” and we'll match you with whoever is free."
+                : "Choose your service, day, and open time slot. Zero waiting at the studio — add it straight to your calendar or confirm via WhatsApp."}
           </p>
         </div>
+
+        {hasBarberChoice && (
+          <BarberPicker
+            barbers={PUBLIC_BARBERS}
+            value={barberId}
+            onChange={setBarberId}
+            locale={locale}
+            label={locale === "sr" ? "01 · Izaberite frizera" : "01 · Choose your barber"}
+          />
+        )}
 
         {/* Service selector pills */}
         <div className="mb-10">
@@ -242,7 +257,7 @@ export function BookingSection({
             htmlFor="booking-service-select"
             className="mb-3 block text-[11px] font-medium uppercase tracking-[0.2em] text-[#8C93A0]"
           >
-            {locale === "sr" ? "01 · Izaberite uslugu" : "01 · Select service"}
+            {step(1, "Izaberite uslugu", "Select service")}
           </label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {SERVICES.map((service) => {
@@ -309,32 +324,30 @@ export function BookingSection({
           </select>
         </div>
 
-        {/* Live Cal.com Embed when VITE_CAL_USERNAME is configured */}
+        {/* Live Cal.com booking when VITE_CAL_BARBERS / VITE_CAL_USERNAME is configured */}
         {hasCal ? (
-          <div className="border border-white/[0.14] bg-[#111111]">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.12] px-6 py-4">
-              <div className="flex items-center gap-3 text-[13px] text-[#B7BDC8]">
-                <Calendar className="h-4 w-4 text-[#F7F8FA]" />
-                <span>
-                  Cal.com · <strong className="text-[#F7F8FA]">{selectedService[locale].name}</strong>
-                </span>
-              </div>
-              <a
-                href={calDirectUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 text-[13px] text-[#F7F8FA] underline-offset-4 hover:underline"
-              >
-                {locale === "sr" ? "Otvori u novom tabu" : "Open in new tab"}
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
-            <iframe
-              title={`Cal.com — ${selectedService[locale].name}`}
-              src={calEmbedUrl}
-              className="h-[580px] w-full bg-[#0A0A0A] sm:h-[680px]"
+          barberId === ANY_BARBER ? (
+            <AnyBarberScheduler
+              barbers={PUBLIC_BARBERS}
+              service={selectedService}
+              locale={locale}
+              label={step(2, "Izaberite dan i vreme", "Pick date & time")}
             />
-          </div>
+          ) : selectedBarber ? (
+            <CalEmbedPanel
+              username={selectedBarber.calUsername}
+              service={selectedService}
+              locale={locale}
+              barberName={selectedBarber.name || undefined}
+            />
+          ) : (
+            <div className="flex items-center gap-4 border border-dashed border-white/[0.18] bg-[#111111] px-5 py-8 text-[14px] text-[#B7BDC8] sm:px-8">
+              <UserRound className="h-5 w-5 shrink-0 text-[#8C93A0]" />
+              {locale === "sr"
+                ? "Izaberite frizera iznad da biste videli slobodne termine."
+                : "Choose a barber above to see available times."}
+            </div>
+          )
         ) : (
           /* Built-in editorial scheduler (Cal.com free-tier compatible) */
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
