@@ -1,4 +1,4 @@
-const CACHE_NAME = "sanjam-studio-v1";
+const CACHE_NAME = "sanjam-studio-v2";
 const PRECACHE_URLS = [
   "/",
   "/manifest.webmanifest",
@@ -35,9 +35,12 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Appointment data must always be live and is never cached.
+  if (url.pathname.startsWith("/api/")) return;
 
   // Network-first for HTML navigations so deploys appear immediately
   if (request.mode === "navigate") {
+    const fallback = url.pathname.startsWith("/osoblje") ? "/osoblje/" : "/";
     event.respondWith(
       fetch(request)
         .then((response) => {
@@ -45,7 +48,7 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match("/"))),
+        .catch(() => caches.match(request).then((cached) => cached || caches.match(fallback))),
     );
     return;
   }
