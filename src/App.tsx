@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
   Clock,
+  Download,
   MapPin,
   Menu,
   Phone,
@@ -24,11 +25,59 @@ import {
 import { StudioLogo } from "./components/StudioLogo";
 import { BookingSection } from "./components/BookingSection";
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 export default function App() {
   const [locale, setLocale] = useState<Locale>("sr");
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedServiceId, setSelectedServiceId] = useState<string>(SERVICES[0].id);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [isIos, setIsIos] = useState(false);
+  const [showIosHint, setShowIosHint] = useState(false);
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    setIsStandalone(standalone);
+    setIsIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
+
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const handleInstalled = () => {
+      setIsStandalone(true);
+      setInstallPrompt(null);
+    };
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    window.addEventListener("appinstalled", handleInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+      window.removeEventListener("appinstalled", handleInstalled);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstallPrompt(null);
+      }
+      return;
+    }
+    if (isIos) {
+      setShowIosHint((prev) => !prev);
+    }
+  };
+
+  const canOfferInstall = !isStandalone && (Boolean(installPrompt) || isIos);
 
   const jumpToBooking = (serviceId?: string) => {
     if (serviceId) setSelectedServiceId(serviceId);
@@ -49,8 +98,8 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-[#F7F8FA]">
       {/* Fixed Minimalist Navigation (Creative Space 75 style) */}
-      <nav className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-[#0A0A0A]/80 backdrop-blur-md">
-        <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between px-6 md:px-12 lg:px-16">
+      <nav className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-[#0A0A0A]/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <div className="mx-auto flex h-18 max-w-[1440px] items-center justify-between px-5 sm:h-20 sm:px-6 md:px-12 lg:px-16">
           <a href="#top" aria-label={STUDIO.name}>
             <StudioLogo />
           </a>
@@ -101,21 +150,21 @@ export default function App() {
 
       {/* Mobile Fullscreen Menu */}
       {menuOpen && (
-        <div className="fixed inset-0 z-40 flex flex-col justify-between bg-[#0A0A0A] px-6 pb-10 pt-28 lg:hidden">
+        <div className="fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-[#0A0A0A] px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-24 sm:px-6 sm:pt-28 lg:hidden">
           <div className="flex flex-col border-t border-white/[0.12]">
             {navLinks.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center justify-between border-b border-white/[0.12] py-5 text-2xl font-normal tracking-[-0.02em] text-[#F7F8FA]"
+                className="flex items-center justify-between border-b border-white/[0.12] py-4 text-xl font-normal tracking-[-0.02em] text-[#F7F8FA] sm:py-5 sm:text-2xl"
               >
                 <span>{item[locale]}</span>
                 <ArrowUpRight className="h-5 w-5 text-[#8C93A0]" />
               </a>
             ))}
           </div>
-          <div className="space-y-4">
+          <div className="mt-8 space-y-3">
             <button
               type="button"
               onClick={() => jumpToBooking()}
@@ -124,7 +173,26 @@ export default function App() {
               {locale === "sr" ? "Zakaži termin" : "Book appointment"}
               <ArrowRight className="h-4 w-4" />
             </button>
-            <div className="flex items-center justify-between text-[13px] text-[#B7BDC8]">
+            {canOfferInstall && (
+              <div>
+                <button
+                  type="button"
+                  onClick={handleInstallClick}
+                  className="flex w-full items-center justify-center gap-2.5 border border-white/20 py-3.5 text-[12px] font-medium uppercase tracking-[0.14em] text-[#F7F8FA]"
+                >
+                  <Download className="h-4 w-4" />
+                  {locale === "sr" ? "Sačuvaj kao aplikaciju" : "Add to Home Screen"}
+                </button>
+                {showIosHint && (
+                  <p className="mt-2 text-center text-[12px] text-[#B7BDC8]">
+                    {locale === "sr"
+                      ? "U Safari-ju dodirnite Share (↑) pa „Add to Home Screen”."
+                      : "In Safari, tap Share (↑) then “Add to Home Screen”."}
+                  </p>
+                )}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-[13px] text-[#B7BDC8]">
               <span>{STUDIO.address}</span>
               <a href={STUDIO.phoneHref} className="text-[#F7F8FA]">
                 {STUDIO.phoneDisplay}
@@ -137,7 +205,7 @@ export default function App() {
       {/* Editorial Full-Bleed Hero (Creative Space 75 layout & rhythm) */}
       <header
         id="top"
-        className="relative flex min-h-screen flex-col justify-between overflow-hidden px-6 pb-12 pt-28 md:px-12 lg:px-16 lg:pb-16"
+        className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden px-5 pb-10 pt-24 sm:px-6 sm:pb-12 sm:pt-28 md:px-12 lg:px-16 lg:pb-16"
       >
         <div className="absolute inset-0 z-0">
           <img
@@ -150,9 +218,9 @@ export default function App() {
 
         <div className="relative z-10 mx-auto flex w-full max-w-[1360px] flex-1 flex-col justify-between">
           {/* Monumental stacked display headline */}
-          <div className="pt-8 md:pt-14">
-            <div className="mb-8 inline-flex items-center gap-2.5 border border-white/20 bg-black/40 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#F7F8FA] backdrop-blur-sm">
-              <Star className="h-3 w-3 fill-[#F7F8FA] text-[#F7F8FA]" />
+          <div className="pt-4 sm:pt-8 md:pt-14">
+            <div className="mb-6 inline-flex items-center gap-2 border border-white/20 bg-black/40 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.15em] text-[#F7F8FA] backdrop-blur-sm sm:mb-8 sm:gap-2.5 sm:px-3.5 sm:text-[11px] sm:tracking-[0.18em]">
+              <Star className="h-3 w-3 shrink-0 fill-[#F7F8FA] text-[#F7F8FA]" />
               <span>
                 {locale === "sr"
                   ? `${STUDIO.rating} Google (${STUDIO.reviewCount} recenzija) · Novi Sad`
@@ -160,7 +228,7 @@ export default function App() {
               </span>
             </div>
 
-            <h1 className="max-w-4xl pt-2 text-[clamp(2.5rem,6.4vw,5.75rem)] font-semibold uppercase leading-[1.1] tracking-[-0.04em] text-[#F7F8FA]">
+            <h1 className="max-w-4xl pt-2 text-[clamp(2.15rem,8.2vw,5.75rem)] font-semibold uppercase leading-[1.1] tracking-[-0.04em] text-[#F7F8FA]">
               {locale === "sr" ? (
                 <>
                   MUŠKO ŠIŠANJE
@@ -182,7 +250,7 @@ export default function App() {
           </div>
 
           {/* Bottom row: floating light pill left + editorial intro & CTA right */}
-          <div className="mt-16 flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
+          <div className="mt-10 flex flex-col justify-between gap-8 sm:mt-16 sm:gap-10 lg:flex-row lg:items-end">
             <a
               href="#galerija"
               className="group inline-flex w-fit items-center gap-4 rounded-xl bg-[#F7F8FA] p-2 pr-6 text-[#0A0A0A] shadow-2xl transition-transform hover:scale-[1.02]"
@@ -226,8 +294,8 @@ export default function App() {
 
       <main>
         {/* #BehindTheScenes Horizontal Editorial Marquee */}
-        <section id="galerija" className="border-t border-white/[0.12] py-20 lg:py-28">
-          <div className="mx-auto mb-12 flex max-w-[1360px] flex-wrap items-end justify-between gap-6 px-6 md:px-12 lg:px-16">
+        <section id="galerija" className="scroll-mt-20 border-t border-white/[0.12] py-16 sm:py-20 lg:py-28">
+          <div className="mx-auto mb-10 flex max-w-[1360px] flex-wrap items-end justify-between gap-6 px-5 sm:mb-12 sm:px-6 md:px-12 lg:px-16">
             <div>
               <p className="text-[12px] font-medium uppercase tracking-[0.22em] text-[#B7BDC8]">
                 {locale === "sr" ? "GALERIJA ®" : "GALLERY ®"}
@@ -269,7 +337,7 @@ export default function App() {
         {/* USLUGE ® — Creative Space 75 numbered hairline list */}
         <section
           id="usluge"
-          className="border-t border-white/[0.12] px-6 py-24 md:px-12 lg:px-16 lg:py-32"
+          className="scroll-mt-20 border-t border-white/[0.12] px-5 py-16 sm:px-6 sm:py-24 md:px-12 lg:px-16 lg:py-32"
         >
           <div className="mx-auto max-w-[1360px]">
             <div className="mb-14 flex flex-col justify-between gap-8 md:flex-row md:items-end">
@@ -394,7 +462,7 @@ export default function App() {
         {/* O STUDIJU ® — Monumental Editorial Stat Blocks */}
         <section
           id="o-studiju"
-          className="border-t border-white/[0.12] px-6 py-24 md:px-12 lg:px-16 lg:py-32"
+          className="scroll-mt-20 border-t border-white/[0.12] px-5 py-16 sm:px-6 sm:py-24 md:px-12 lg:px-16 lg:py-32"
         >
           <div className="mx-auto max-w-[1360px]">
             <p className="text-[12px] font-medium uppercase tracking-[0.22em] text-[#B7BDC8]">
@@ -432,7 +500,7 @@ export default function App() {
         {/* REKLI SU O NAMA ® — Real Google Reviews */}
         <section
           id="utisci"
-          className="border-t border-white/[0.12] px-6 py-24 md:px-12 lg:px-16 lg:py-32"
+          className="scroll-mt-20 border-t border-white/[0.12] px-5 py-16 sm:px-6 sm:py-24 md:px-12 lg:px-16 lg:py-32"
         >
           <div className="mx-auto max-w-[1360px]">
             <div className="mb-14 flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -490,7 +558,7 @@ export default function App() {
         {/* FAQ ® */}
         <section
           id="faq"
-          className="border-t border-white/[0.12] px-6 py-24 md:px-12 lg:px-16 lg:py-32"
+          className="scroll-mt-20 border-t border-white/[0.12] px-5 py-16 sm:px-6 sm:py-24 md:px-12 lg:px-16 lg:py-32"
         >
           <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-12 lg:grid-cols-12">
             <div className="lg:col-span-4">
@@ -535,7 +603,7 @@ export default function App() {
         </section>
 
         {/* Location & Hours */}
-        <section className="border-t border-white/[0.12] px-6 py-24 md:px-12 lg:px-16">
+        <section className="border-t border-white/[0.12] px-5 py-16 sm:px-6 sm:py-24 md:px-12 lg:px-16">
           <div className="mx-auto grid max-w-[1360px] grid-cols-1 gap-10 lg:grid-cols-12">
             <div className="flex flex-col justify-between lg:col-span-5">
               <div>
@@ -617,20 +685,20 @@ export default function App() {
               </div>
             </div>
 
-            <div className="min-h-[380px] overflow-hidden border border-white/[0.14] bg-[#111111] lg:col-span-7">
+            <div className="min-h-[300px] overflow-hidden border border-white/[0.14] bg-[#111111] sm:min-h-[380px] lg:col-span-7">
               <iframe
                 title="Sanja M Muški Studio — Google Maps"
                 src={STUDIO.mapsEmbedUrl}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                className="h-full min-h-[380px] w-full grayscale invert-[0.9] contrast-[1.08]"
+                className="h-full min-h-[300px] w-full grayscale invert-[0.9] contrast-[1.08] sm:min-h-[380px]"
               />
             </div>
           </div>
         </section>
 
         {/* Full-bleed Closing Banner (Creative Space 75 "Vidimo se u studiju.") */}
-        <section className="relative overflow-hidden border-t border-white/[0.12] px-6 py-28 md:px-12 lg:px-16 lg:py-40">
+        <section className="relative overflow-hidden border-t border-white/[0.12] px-5 py-20 sm:px-6 sm:py-28 md:px-12 lg:px-16 lg:py-40">
           <img
             src={CLOSING_IMAGE}
             alt=""
@@ -639,7 +707,7 @@ export default function App() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/50 to-[#0A0A0A]/70" />
           <div className="relative z-10 mx-auto max-w-[1360px]">
-            <h2 className="max-w-3xl text-5xl font-medium tracking-[-0.04em] text-[#F7F8FA] sm:text-7xl">
+            <h2 className="max-w-3xl text-4xl font-medium tracking-[-0.04em] text-[#F7F8FA] sm:text-7xl">
               {locale === "sr" ? "Vidimo se u studiju." : "See you at the studio."}
             </h2>
             <p className="mt-6 max-w-lg text-[17px] font-light leading-relaxed text-[#B7BDC8]">
@@ -662,7 +730,7 @@ export default function App() {
       </main>
 
       {/* Minimalist Footer */}
-      <footer className="border-t border-white/[0.12] px-6 py-12 md:px-12 lg:px-16">
+      <footer className="border-t border-white/[0.12] px-5 py-12 pb-[max(3rem,env(safe-area-inset-bottom))] sm:px-6 md:px-12 lg:px-16">
         <div className="mx-auto flex max-w-[1360px] flex-col items-start justify-between gap-8 md:flex-row md:items-center">
           <StudioLogo />
           <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-[13px] text-[#8C93A0]">
@@ -686,11 +754,28 @@ export default function App() {
             >
               Google Maps
             </a>
+            {canOfferInstall && (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="inline-flex items-center gap-1.5 text-[#F7F8FA] underline-offset-4 hover:underline"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {locale === "sr" ? "Instaliraj aplikaciju" : "Install app"}
+              </button>
+            )}
           </div>
           <p className="text-[12px] text-[#767D89]">
             © {new Date().getFullYear()} {STUDIO.name}
           </p>
         </div>
+        {showIosHint && (
+          <p className="mx-auto mt-4 max-w-[1360px] text-[12px] text-[#B7BDC8]">
+            {locale === "sr"
+              ? "iPhone / Safari: dodirnite Share (↑) u donjoj traci pa izaberite „Add to Home Screen”."
+              : "iPhone / Safari: tap Share (↑) in the bottom bar, then choose “Add to Home Screen”."}
+          </p>
+        )}
       </footer>
     </div>
   );

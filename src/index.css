@@ -23,7 +23,22 @@
     background-color: var(--bg);
     color: var(--ink);
     overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
   }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Creative Space 75 style animated underline CTA */

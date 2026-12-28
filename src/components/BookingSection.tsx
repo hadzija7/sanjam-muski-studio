@@ -217,7 +217,7 @@ export function BookingSection({
   return (
     <section
       id="zakazivanje"
-      className="border-t border-white/[0.12] px-6 py-24 md:px-12 lg:px-16 lg:py-32"
+      className="scroll-mt-20 border-t border-white/[0.12] px-5 py-16 sm:px-6 sm:py-24 md:px-12 lg:px-16 lg:py-32"
     >
       <div className="mx-auto max-w-[1360px]">
         <div className="mb-14 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
@@ -332,20 +332,20 @@ export function BookingSection({
             <iframe
               title={`Cal.com — ${selectedService[locale].name}`}
               src={calEmbedUrl}
-              className="h-[680px] w-full bg-[#0A0A0A]"
+              className="h-[580px] w-full bg-[#0A0A0A] sm:h-[680px]"
             />
           </div>
         ) : (
           /* Built-in editorial scheduler (Cal.com free-tier compatible) */
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Left: Date & Time picker */}
-            <div className="border border-white/[0.12] bg-[#111111] p-6 sm:p-8 lg:col-span-7">
+            <div className="border border-white/[0.12] bg-[#111111] p-5 sm:p-8 lg:col-span-7">
               <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#8C93A0]">
                 {locale === "sr" ? "02 · Izaberite dan i vreme" : "02 · Pick date & time"}
               </p>
 
               {/* Day strip */}
-              <div className="mt-5 grid grid-cols-5 gap-2">
+              <div className="no-scrollbar mt-5 flex snap-x gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible sm:pb-0">
                 {openDays.map((day) => {
                   const iso = toIsoDate(day);
                   const active = iso === selectedDateIso;
@@ -355,7 +355,7 @@ export function BookingSection({
                       key={iso}
                       type="button"
                       onClick={() => handleDateChange(iso)}
-                      className={`flex flex-col items-center border px-2 py-3 transition-colors ${
+                      className={`flex min-w-[66px] shrink-0 snap-start flex-col items-center border px-2 py-3 transition-colors sm:min-w-0 ${
                         active
                           ? "border-[#F7F8FA] bg-[#F7F8FA] text-[#0A0A0A]"
                           : "border-white/[0.12] bg-[#0A0A0A] text-[#F7F8FA] hover:border-white/30"
@@ -382,8 +382,8 @@ export function BookingSection({
               </div>
 
               {/* Time slots */}
-              <div className="mt-8">
-                <div className="mb-3 flex items-center justify-between text-[12px] text-[#8C93A0]">
+              <div className="mt-7 sm:mt-8">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#8C93A0]">
                   <span>
                     {locale === "sr"
                       ? `Slobodni termini (${selectedDate.getDay() === 6 ? "Subota 09:00–14:00" : "Radni dan 09:00–19:00"})`
@@ -391,7 +391,7 @@ export function BookingSection({
                   </span>
                   <span>Europe/Belgrade</span>
                 </div>
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {timeSlots.map((slot) => {
                     const taken = takenSlots.has(slot);
                     const active = selectedTime === slot && !taken;
@@ -418,7 +418,7 @@ export function BookingSection({
             </div>
 
             {/* Right: Client details & confirmation */}
-            <div className="flex flex-col justify-between border border-white/[0.12] bg-[#111111] p-6 sm:p-8 lg:col-span-5">
+            <div className="flex flex-col justify-between border border-white/[0.12] bg-[#111111] p-5 sm:p-8 lg:col-span-5">
               {confirmed ? (
                 <div>
                   <div className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/[0.08] text-[#F7F8FA]">
@@ -511,7 +511,7 @@ export function BookingSection({
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder={locale === "sr" ? "Marko Petrović" : "Alex Novak"}
-                          className="w-full border border-white/[0.16] bg-[#0A0A0A] px-4 py-3 text-[15px] text-[#F7F8FA] placeholder:text-white/25 focus:border-[#F7F8FA] focus:outline-none"
+                          className="w-full border border-white/[0.16] bg-[#0A0A0A] px-4 py-3 text-[16px] text-[#F7F8FA] placeholder:text-white/25 focus:border-[#F7F8FA] focus:outline-none sm:text-[15px]"
                         />
                       </div>
 
@@ -530,7 +530,7 @@ export function BookingSection({
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="+381 6..."
-                          className="w-full border border-white/[0.16] bg-[#0A0A0A] px-4 py-3 text-[15px] text-[#F7F8FA] placeholder:text-white/25 focus:border-[#F7F8FA] focus:outline-none"
+                          className="w-full border border-white/[0.16] bg-[#0A0A0A] px-4 py-3 text-[16px] text-[#F7F8FA] placeholder:text-white/25 focus:border-[#F7F8FA] focus:outline-none sm:text-[15px]"
                         />
                       </div>
 
@@ -552,7 +552,7 @@ export function BookingSection({
                               ? "npr. skin fade, dečije šišanje..."
                               : "e.g. skin fade, scissor trim..."
                           }
-                          className="w-full border border-white/[0.16] bg-[#0A0A0A] px-4 py-3 text-[15px] text-[#F7F8FA] placeholder:text-white/25 focus:border-[#F7F8FA] focus:outline-none"
+                          className="w-full border border-white/[0.16] bg-[#0A0A0A] px-4 py-3 text-[16px] text-[#F7F8FA] placeholder:text-white/25 focus:border-[#F7F8FA] focus:outline-none sm:text-[15px]"
                         />
                       </div>
                     </div>

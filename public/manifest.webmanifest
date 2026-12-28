@@ -1,0 +1,47 @@
+{
+  "name": "Sanja M Muški Studio",
+  "short_name": "Sanja M",
+  "description": "Muški frizerski studio u Novom Sadu (Kosančić Ivana 24). Precizno muško šišanje, skin fade, uređivanje brade i online zakazivanje termina.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0A0A",
+  "theme_color": "#0A0A0A",
+  "lang": "sr",
+  "categories": ["lifestyle", "beauty"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Zakaži termin",
+      "short_name": "Zakaži",
+      "url": "/#zakazivanje",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Usluge i cenovnik",
+      "short_name": "Usluge",
+      "url": "/#usluge",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
