@@ -94,6 +94,7 @@ export function chooseBarber(slot: MergedSlot, perBarber: { barberId: string; da
   const free = (b: { days: DaySlots }) => b.days[date]?.length ?? 0;
   const most = Math.max(...candidates.map(free));
   const leastBusy = candidates.filter((b) => free(b) === most);
-  const turn = Math.floor(Date.parse(slot.startUtc) / (30 * 60_000)) % leastBusy.length;
+  const dayStarts = [...new Set(leastBusy.flatMap((b) => b.days[date] ?? []))].sort();
+  const turn = Math.max(0, dayStarts.indexOf(slot.startUtc)) % leastBusy.length;
   return leastBusy[turn].barberId;
 }

@@ -198,16 +198,19 @@ export function AnyBarberScheduler({ barbers, service, locale, label }: AnyBarbe
     const to = addDays(from, DAYS_AHEAD - 1);
     setAvailability({ status: "loading" });
     setChosen(null);
-    Promise.allSettled(
+    Promise.all(
       barbers.map(async (b) => ({
         barberId: b.id,
         days: await fetchPublicSlots(b.calUsername, service.calSlug, from, to, { signal: controller.signal }),
       })),
-    ).then((results) => {
-      if (controller.signal.aborted) return;
-      const perBarber = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
-      setAvailability(perBarber.length > 0 ? { status: "ready", perBarber } : { status: "error" });
-    });
+    ).then(
+      (perBarber) => {
+        if (!controller.signal.aborted) setAvailability({ status: "ready", perBarber });
+      },
+      () => {
+        if (!controller.signal.aborted) setAvailability({ status: "error" });
+      },
+    );
     return () => controller.abort();
   }, [barbers, service.calSlug]);
 
