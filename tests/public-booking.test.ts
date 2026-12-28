@@ -88,8 +88,8 @@ describe("public availability", () => {
     expect(chooseBarber(merged["2026-12-29"][1], perBarber, "2026-12-29")).toBe("anita");
   });
 
-  it("alternates between equally busy barbers", () => {
-    const starts = ["2026-12-29T08:00:00.000Z", "2026-12-29T08:30:00.000Z"];
+  it("alternates between equally busy barbers for any slot length", () => {
+    const starts = ["2026-12-29T08:00:00.000Z", "2026-12-29T08:40:00.000Z"];
     const perBarber = [
       { barberId: "sanja", days: { "2026-12-29": starts } },
       { barberId: "anita", days: { "2026-12-29": starts } },
