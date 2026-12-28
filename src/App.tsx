@@ -151,7 +151,7 @@ export default function App() {
         <div className="relative z-10 mx-auto flex w-full max-w-[1360px] flex-1 flex-col justify-between">
           {/* Monumental stacked display headline */}
           <div className="pt-8 md:pt-14">
-            <div className="mb-6 inline-flex items-center gap-2.5 border border-white/20 bg-black/40 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#F7F8FA] backdrop-blur-sm">
+            <div className="mb-8 inline-flex items-center gap-2.5 border border-white/20 bg-black/40 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#F7F8FA] backdrop-blur-sm">
               <Star className="h-3 w-3 fill-[#F7F8FA] text-[#F7F8FA]" />
               <span>
                 {locale === "sr"
@@ -160,7 +160,7 @@ export default function App() {
               </span>
             </div>
 
-            <h1 className="max-w-4xl text-[clamp(3.25rem,9.5vw,8.5rem)] font-semibold uppercase leading-[0.9] tracking-[-0.045em] text-[#F7F8FA]">
+            <h1 className="max-w-4xl pt-2 text-[clamp(2.5rem,6.4vw,5.75rem)] font-semibold uppercase leading-[1.1] tracking-[-0.04em] text-[#F7F8FA]">
               {locale === "sr" ? (
                 <>
                   MUŠKO ŠIŠANJE
