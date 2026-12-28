@@ -51,10 +51,11 @@ Set these in Vercel → Project → Settings → Environment Variables (Producti
 | `STAFF_PASSWORD` | yes | Shop password for the tablets (choose something longer than 8 characters) |
 | `CAL_API_KEY` | yes | The `cal_live_…` key |
 | `CAL_BARBER_NAME` | no | Name shown in the app (default `Sanja`) |
-| `VITE_CAL_USERNAME` | yes | Cal.com username. Switches the website's booking section to the live Cal.com booking page. |
+| `VITE_CAL_BARBERS` | with 2+ barbers | Website barber picker: JSON list of name + Cal.com username (see *Several barbers*). Build-time, so redeploy after changing it. |
+| `VITE_CAL_USERNAME` | yes | Single-barber fallback: the Cal.com username the website uses when `VITE_CAL_BARBERS` is unset or invalid. |
 | `STAFF_SESSION_SECRET` | no | Random 32+ characters. Change it to sign out all devices. |
 
-> **Important:** until `VITE_CAL_USERNAME` is set, the website's built-in booking form only saves bookings in the *customer's own browser*. The shop never sees them. Set it at the same time as `CAL_API_KEY`.
+> **Important:** until `VITE_CAL_BARBERS` or `VITE_CAL_USERNAME` is set, the website's built-in booking form only saves bookings in the *customer's own browser*. The shop never sees them. Set it at the same time as `CAL_API_KEY`.
 
 ### 3. Several barbers
 
@@ -63,14 +64,26 @@ Each barber needs their own calendar so two barbers can work at the same time:
 - **Free option:** each barber makes their own free Cal.com account with the six event types (same slugs) and an API key. Configure:
 
   ```
-  CAL_BARBERS=[{"name":"Sanja","apiKeyEnv":"CAL_API_KEY"},{"name":"Marko","apiKeyEnv":"CAL_API_KEY_MARKO"}]
-  CAL_API_KEY=cal_live_…        # Sanja's key
-  CAL_API_KEY_MARKO=cal_live_…  # Marko's key
+  CAL_BARBERS=[{"name":"Sanja","apiKeyEnv":"CAL_API_KEY"},{"name":"Anita","apiKeyEnv":"CAL_API_KEY_ALEKSANDAR"}]
+  CAL_API_KEY=cal_live_…             # Sanja's key
+  CAL_API_KEY_ALEKSANDAR=cal_live_…  # Anita's key (the variable name is only a label)
   ```
 
-- **Cal.com Teams plan** (paid per user, one shared team): each barber's event types live under the team. Give each barber explicit event type IDs: `{"name":"Marko","eventTypes":{"musko-sisanje":123456,…}}`.
+- **Cal.com Teams plan** (paid per user, one shared team): each barber's event types live under the team. Give each barber explicit event type IDs: `{"name":"Anita","eventTypes":{"musko-sisanje":123456,…}}`.
 
-The website embed currently points to one Cal.com user (`VITE_CAL_USERNAME`). With several barbers, either link each barber's page or use a Teams round-robin event.
+#### Barber choice on the website
+
+The public booking section asks the customer to pick a barber first, then the service. It then opens that barber's Cal.com page for the service (`cal.com/<username>/<slug>`). Configure the list with one build-time variable:
+
+```
+VITE_CAL_BARBERS=[{"name":"Sanja","calUsername":"aleksandar-hadzibabic-avpfp1"},{"name":"Anita","calUsername":"aleksandar-hadzibabic-yccomr"}]
+```
+
+- `name` is what customers see in the picker, in the listed order. `calUsername` is the part after `cal.com/` in the barber's booking link.
+- **Renaming a barber** only takes an env change: edit `name` here (and in `CAL_BARBERS` for the staff app), then redeploy. No code change is needed.
+- With one entry, or with `VITE_CAL_BARBERS` unset, the picker is hidden and the site books with `VITE_CAL_USERNAME` as before. Invalid JSON or entries are ignored, with a warning in the browser console.
+- **"Bilo koji slobodan" (any available barber):** the site reads each barber's *public* availability from Cal.com (`GET api.cal.com/v2/slots` by username and slug, which needs no API key) and shows all free times combined. When the customer picks a time, the site assigns a barber who is free then: the one with more free time that day, alternating when they're equally busy. It then opens that barber's Cal.com page with the time already selected. No keys reach the browser. Cal.com still makes the final availability check, so two customers can't take the same slot.
+- **Profile names:** the Cal.com booking page shows the barber's *Cal.com profile name*, not the name from `VITE_CAL_BARBERS`. Both accounts currently show "Aleksandar Hadzibabic". In each Cal.com account, open *Settings → My account → Profile* and set **Full name** (e.g. "Sanja", "Anita"), optionally adding a photo. Customers see it on the booking page and in confirmation emails.
 
 ### 4. Tablets
 
