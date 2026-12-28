@@ -76,9 +76,17 @@ export function AppointmentSheet({ appointment: a, config, now, onClose, onEdit,
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            <BigButton className="col-span-2" icon={<Pencil className="h-5 w-5" />} onClick={onEdit}>
-              Izmeni termin
-            </BigButton>
+            {started || !a.serviceId ? (
+              <p className="col-span-2 text-center text-[14px] text-[#8C93A0]">
+                {started
+                  ? "Termin je počeo, pa ne može da se menja (Cal.com ne prima termine u prošlosti)."
+                  : "Usluga ovog termina nije povezana sa aplikacijom — izmenite ga u Cal.com-u."}
+              </p>
+            ) : (
+              <BigButton className="col-span-2" icon={<Pencil className="h-5 w-5" />} onClick={onEdit}>
+                Izmeni termin
+              </BigButton>
+            )}
             {a.status === "no_show" ? (
               <BigButton
                 variant="ghost"

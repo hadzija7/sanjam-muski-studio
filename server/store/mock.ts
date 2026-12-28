@@ -195,6 +195,9 @@ export class MockStore implements AppointmentStore {
   async update(uid: string, _currentBarberId: string, input: NormalizedInput): Promise<Appointment> {
     const previous = this.get(uid);
     if (previous.status === "cancelled") throw new StaffError("invalid", "Otkazan termin ne može da se menja.");
+    if (new Date(previous.start).getTime() <= this.now()) {
+      throw new StaffError("invalid", "Termin je već počeo i ne može da se menja.");
+    }
     const appt = this.build(uid, input, previous);
     this.items.set(uid, appt);
     return appt;

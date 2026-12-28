@@ -218,6 +218,26 @@ describe("CalStore", () => {
     expect(posts).toEqual(["/bookings/bk_1/cancel", "/bookings", "/bookings"]);
   });
 
+  it("refuses to edit appointments that started or have an unmapped event type", async () => {
+    const input = {
+      barberId: "sanja",
+      serviceId: "musko-sisanje",
+      date: "2026-12-28",
+      time: "13:00",
+      startUtc: "2026-12-28T12:00:00.000Z",
+      name: "Marko Petrović",
+      phone: "+38162419722",
+    };
+    for (const data of [booking({ start: "2026-12-28T06:30:00.000Z" }), booking({ eventType: { id: 999, slug: "nepoznato" } })]) {
+      const { store: s, calls } = store([
+        (c) => (c.method === "GET" && c.url.pathname.endsWith("/bookings/bk_1") ? { body: { status: "success", data } } : undefined),
+      ]);
+      const err = await s.update("bk_1", "sanja", input).catch((e: unknown) => e);
+      expect((err as StaffError).code).toBe("invalid");
+      expect(calls.some((c) => c.method === "POST")).toBe(false);
+    }
+  });
+
   it("marks no-show with the attendee's Cal.com email", async () => {
     const { store: s, calls } = store([
       (c) => (c.method === "GET" && c.url.pathname.endsWith("/bookings/bk_1") ? { body: { status: "success", data: booking() } } : undefined),

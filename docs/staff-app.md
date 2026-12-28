@@ -16,7 +16,7 @@ A tablet-first app for barbers to see and manage every appointment, both online 
 - **The Cal.com API key stays on the server.** The browser only talks to `/api/staff/*`, and every request needs the staff session cookie.
 - **Editing a booking:** if only the time changes, the app uses Cal.com's *reschedule*. If the barber, service, name or phone changes, the app re-books: it creates the new booking and cancels the old one. If the new booking fails, it restores the old one. Cal.com doesn't support editing attendee or service in place.
 - **No-show** uses Cal.com's *mark absent*, so it also shows up in Cal.com and can trigger the "no-show updated" workflow.
-- **Without a Cal.com key** (local development, previews) the app runs in **demo mode** with sample appointments, and outside production the password is `demo`.
+- **Without a Cal.com key** (local development, previews) the app runs in **demo mode** with sample appointments, and outside production the password is `demo`. As soon as a Cal.com key is configured, the demo password stops working and `STAFF_PASSWORD` is required, including on preview deployments.
 
 ## One-time setup (owner)
 
@@ -138,4 +138,5 @@ Put real keys in `.env.local` (see `.env.example`) to run the dev server against
 
 - In demo mode, sample data lives in the memory of one server instance. It resets on redeploy or cold start and is only meant for trying the app.
 - When a re-booking edit changes the service or the client's details, Cal.com sends the client a cancellation email and a new confirmation email (if they gave an email). Time-only changes are a single reschedule.
+- Appointments that have already started can't be edited, because Cal.com refuses bookings in the past. They can still be marked no-show or cancelled. Bookings whose Cal.com event type doesn't match one of the six slugs are shown but can only be edited in Cal.com.
 - Staff can only book times Cal.com offers as free (working hours, minimum notice, buffers). To squeeze in an extra client, adjust availability in Cal.com.

@@ -55,6 +55,8 @@ function str(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+const STARTED_MESSAGE = "Termin je već počeo i ne može da se menja.";
+
 export class CalStore implements AppointmentStore {
   private readonly eventTypeCache = new Map<string, { at: number; types: Record<string, CalEventType> }>();
 
@@ -308,6 +310,10 @@ export class CalStore implements AppointmentStore {
     const oldBarber = this.barber(currentBarberId);
     const existing = await this.getBooking(oldBarber, uid);
     if (existing.status === "cancelled") throw new StaffError("invalid", "Otkazan termin ne može da se menja.");
+    if (new Date(existing.start).getTime() <= this.now()) throw new StaffError("invalid", STARTED_MESSAGE);
+    if (!existing.serviceId) {
+      throw new StaffError("invalid", "Usluga ovog termina nije povezana sa aplikacijom; izmenite ga u Cal.com-u.");
+    }
 
     const sameBarber = currentBarberId === input.barberId;
     const sameService = existing.serviceId === input.serviceId;
@@ -344,20 +350,18 @@ export class CalStore implements AppointmentStore {
     try {
       return await this.create(input);
     } catch (err) {
-      if (existing.serviceId) {
-        const local = utcToZoned(existing.start, this.config.timeZone);
-        await this.create({
-          barberId: currentBarberId,
-          serviceId: existing.serviceId,
-          date: local.date,
-          time: local.time,
-          startUtc: existing.start,
-          name: existing.name,
-          phone: existing.phone,
-          email: existing.email ?? undefined,
-          note: existing.note,
-        }).catch(() => undefined);
-      }
+      const local = utcToZoned(existing.start, this.config.timeZone);
+      await this.create({
+        barberId: currentBarberId,
+        serviceId: existing.serviceId,
+        date: local.date,
+        time: local.time,
+        startUtc: existing.start,
+        name: existing.name,
+        phone: existing.phone,
+        email: existing.email ?? undefined,
+        note: existing.note,
+      }).catch(() => undefined);
       throw err;
     }
   }
