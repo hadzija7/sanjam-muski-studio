@@ -46,8 +46,12 @@ function dayParts(dateIso: string, locale: Locale) {
     weekday: date.toLocaleDateString(loc, { weekday: "short", timeZone: "UTC" }),
     dayNum: String(date.getUTCDate()),
     month: date.toLocaleDateString(loc, { month: "short", timeZone: "UTC" }),
-    long: date.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }),
+    long: capitalize(date.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })),
   };
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function initials(name: string): string {
@@ -93,6 +97,7 @@ export function BarberPicker({ barbers, value, onChange, locale, label }: Barber
               } ${active ? "border-[#F7F8FA] bg-white/[0.06]" : "border-white/[0.12] bg-[#111111] hover:border-white/30"}`}
             >
               <span
+                aria-hidden="true"
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-[14px] font-semibold tracking-[0.04em] ${
                   active ? "border-[#F7F8FA] bg-[#F7F8FA] text-[#0A0A0A]" : "border-white/25 text-[#F7F8FA]"
                 }`}
@@ -104,6 +109,7 @@ export function BarberPicker({ barbers, value, onChange, locale, label }: Barber
                 <span className="mt-0.5 block text-[12.5px] leading-snug text-[#8C93A0]">{option.hint}</span>
               </span>
               <span
+                aria-hidden="true"
                 className={`hidden h-5 w-5 shrink-0 items-center justify-center rounded-full border sm:flex ${
                   active ? "border-[#F7F8FA] bg-[#F7F8FA] text-[#0A0A0A]" : "border-white/25 text-transparent"
                 }`}
@@ -291,7 +297,7 @@ export function AnyBarberScheduler({ barbers, service, locale, label }: AnyBarbe
 
           <div className="mb-3 mt-7 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#8C93A0]">
             <span>
-              {t.pickTime} · <span className="capitalize">{dayParts(activeDate, locale).long}</span>
+              {t.pickTime} · {dayParts(activeDate, locale).long}
             </span>
             <span>Europe/Belgrade</span>
           </div>
