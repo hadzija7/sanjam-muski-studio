@@ -75,7 +75,12 @@ function text(body: Record<string, unknown>, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function normalizeInput(body: Record<string, unknown>, config: ShopConfig, now: number): NormalizedInput {
+export function normalizeInput(
+  body: Record<string, unknown>,
+  config: ShopConfig,
+  now: number,
+  currentStart?: string,
+): NormalizedInput {
   const input: AppointmentInput = {
     barberId: text(body, "barberId"),
     serviceId: text(body, "serviceId"),
@@ -97,7 +102,9 @@ export function normalizeInput(body: Record<string, unknown>, config: ShopConfig
   if (input.note && input.note.length > 300) throw new StaffError("invalid", "Napomena je predugačka.");
 
   const startUtc = zonedToUtc(input.date, input.time, config.timeZone);
-  if (new Date(startUtc).getTime() < now - 5 * 60_000) throw new StaffError("invalid", "Izabrano vreme je već prošlo.");
+  const startMs = new Date(startUtc).getTime();
+  const keepsStart = currentStart !== undefined && new Date(currentStart).getTime() === startMs;
+  if (!keepsStart && startMs < now - 5 * 60_000) throw new StaffError("invalid", "Izabrano vreme je već prošlo.");
   if (daysBetween(todayIso(config.timeZone, now), input.date) > MAX_DAYS_AHEAD) {
     throw new StaffError("invalid", "Datum je predaleko u budućnosti.");
   }
@@ -195,7 +202,7 @@ export async function handleStaffRequest(request: Request, deps: StaffApiDeps): 
     if (head === "appointments" && uid && !action && method === "PATCH") {
       const body = await readJson(request);
       const currentBarberId = text(body, "currentBarberId") || text(body, "barberId");
-      const input = normalizeInput(body, config, now());
+      const input = normalizeInput(body, config, now(), text(body, "currentStart") || undefined);
       return json(200, { appointment: await store.update(uid, currentBarberId, input) });
     }
 

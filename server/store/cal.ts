@@ -340,6 +340,9 @@ export class CalStore implements AppointmentStore {
     }
 
     // Same barber: Cal.com cannot edit attendee/service in place, so free the slot and re-book.
+    if (!existing.serviceId) {
+      throw new StaffError("invalid", "Usluga ovog termina nije povezana sa Cal.com tipom termina, pa termin ne može bezbedno da se izmeni.");
+    }
     await this.cancel(uid, currentBarberId, "Izmena termina (osoblje)");
     try {
       return await this.create(input);

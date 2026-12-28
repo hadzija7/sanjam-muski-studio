@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { loadShopConfig } from "./config.js";
 import { isProductionDeployment, type Env } from "./env.js";
 
 export const SESSION_COOKIE = "sm_staff";
@@ -12,13 +13,21 @@ export type PasswordSetup =
 
 /**
  * STAFF_PASSWORD is the shared shop password. Without it, preview/local builds
- * accept the demo password, while production refuses all sign-ins.
+ * in mock mode accept the demo password; otherwise all sign-ins are refused.
  */
 export function passwordSetup(env: Env): PasswordSetup {
   const password = env.STAFF_PASSWORD?.trim();
   if (password) return { kind: "configured", password };
-  if (isProductionDeployment(env)) return { kind: "disabled" };
+  if (isProductionDeployment(env) || !isMockMode(env)) return { kind: "disabled" };
   return { kind: "demo", password: DEMO_PASSWORD };
+}
+
+function isMockMode(env: Env): boolean {
+  try {
+    return loadShopConfig(env).mode === "mock";
+  } catch {
+    return false;
+  }
 }
 
 function sessionKey(env: Env, password: string): Buffer {

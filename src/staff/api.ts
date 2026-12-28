@@ -49,10 +49,10 @@ export const staffApi = {
   },
   create: (input: AppointmentInput) =>
     request<{ appointment: Appointment }>("appointments", { method: "POST", body: input }).then((r) => r.appointment),
-  update: (uid: string, currentBarberId: string, input: AppointmentInput) =>
+  update: (uid: string, currentBarberId: string, currentStart: string, input: AppointmentInput) =>
     request<{ appointment: Appointment }>(`appointments/${encodeURIComponent(uid)}`, {
       method: "PATCH",
-      body: { ...input, currentBarberId },
+      body: { ...input, currentBarberId, currentStart },
     }).then((r) => r.appointment),
   cancel: (uid: string, barberId: string) =>
     request<{ ok: true }>(`appointments/${encodeURIComponent(uid)}/cancel`, { method: "POST", body: { barberId } }),

@@ -64,8 +64,10 @@ export function BookingSheet({ config, preset, editing, knownClients, onClose, o
     setSlotsError(null);
     staffApi
       .slots({ barberId, serviceId, date, excludeUid: editing?.uid })
-      .then((list) => {
+      .then((fetched) => {
         if (id !== requestId.current) return;
+        const originalTime = editing && editing.barberId === barberId && localDate(editing.start, tz) === date ? localTime(editing.start, tz) : null;
+        const list = originalTime && !fetched.includes(originalTime) ? [...fetched, originalTime].sort() : fetched;
         setSlots(list);
         setTime((t) => (t && list.includes(t) ? t : null));
       })
@@ -75,7 +77,7 @@ export function BookingSheet({ config, preset, editing, knownClients, onClose, o
         setSlotsError(err instanceof Error ? err.message : "Greška pri učitavanju termina.");
         setSlots([]);
       });
-  }, [barberId, serviceId, date, editing?.uid, slotsVersion, onUnauthorized]);
+  }, [barberId, serviceId, date, editing, tz, slotsVersion, onUnauthorized]);
 
   const days = useMemo(() => {
     const list: string[] = [];
@@ -115,7 +117,7 @@ export function BookingSheet({ config, preset, editing, knownClients, onClose, o
       note: note.trim() || undefined,
     };
     try {
-      const saved = editing ? await staffApi.update(editing.uid, editing.barberId, input) : await staffApi.create(input);
+      const saved = editing ? await staffApi.update(editing.uid, editing.barberId, editing.start, input) : await staffApi.create(input);
       onSaved(saved);
     } catch (err) {
       if (err instanceof ApiError && err.code === "unauthorized") onUnauthorized();
