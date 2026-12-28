@@ -97,16 +97,21 @@ export function Agenda({ config, onSignedOut, onLogout }: AgendaProps) {
     [onSignedOut],
   );
 
+  const latestRequest = useRef(0);
   const refresh = useCallback(
     async (quiet = false) => {
+      const id = ++latestRequest.current;
       if (!quiet) setLoading(true);
       try {
-        setAppointments(await staffApi.list(range.from, range.to));
+        const list = await staffApi.list(range.from, range.to);
+        if (id !== latestRequest.current) return;
+        setAppointments(list);
         setLoadError(null);
       } catch (err) {
+        if (id !== latestRequest.current) return;
         setLoadError(handleError(err));
       } finally {
-        setLoading(false);
+        if (id === latestRequest.current) setLoading(false);
       }
     },
     [range.from, range.to, handleError],
