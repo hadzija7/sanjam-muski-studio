@@ -53,7 +53,7 @@ export const STUDIO = {
    * individuals — unlimited bookings, Google Calendar sync & instant email
    * confirmations). When unset, the built-in interactive scheduler runs.
    */
-  calUsername: (import.meta.env.VITE_CAL_USERNAME as string | undefined)?.trim() || "",
+  calUsername: (import.meta.env?.VITE_CAL_USERNAME as string | undefined)?.trim() || "",
   hours: [
     { daySr: "Ponedeljak – Petak", dayEn: "Monday – Friday", time: "09:00 – 19:00" },
     { daySr: "Subota", dayEn: "Saturday", time: "09:00 – 14:00" },
