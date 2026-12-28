@@ -27,7 +27,7 @@ interface RawBarber {
 
 export const MOCK_BARBERS: BarberConfig[] = [
   { id: "sanja", name: "Sanja", apiKey: "", eventTypes: {} },
-  { id: "marko", name: "Marko", apiKey: "", eventTypes: {} },
+  { id: "anita", name: "Anita", apiKey: "", eventTypes: {} },
 ];
 
 function slugify(value: string): string {

@@ -94,7 +94,7 @@ describe("staff API bookings (mock store)", () => {
     expect(clash.status).toBe(409);
     expect(clash.body.error).toBe("slot_taken");
 
-    const otherBarber = await call("POST", "appointments", { ...booking, barberId: "marko", name: "Drugi Klijent" });
+    const otherBarber = await call("POST", "appointments", { ...booking, barberId: "anita", name: "Drugi Klijent" });
     expect(otherBarber.status).toBe(201);
 
     const slots = await call("GET", "slots?barberId=sanja&serviceId=musko-sisanje&date=2026-12-28");
